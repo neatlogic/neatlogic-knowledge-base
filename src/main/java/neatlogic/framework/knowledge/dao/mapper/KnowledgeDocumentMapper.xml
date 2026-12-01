@@ -1563,15 +1563,17 @@
 
     <!-- 定制工单同步先创建并激活新文档，然后用旧接口登记来源。 -->
     <insert id="insertKnowledgeDocumentInvoke">
-        INSERT INTO knowledge_document_invoke (knowledge_document_id, knowledge_document_version_id, source, invoke_id)
-        SELECT d.id, v.id, #{source}, #{invokeId}
+        <bind name="originRowId" value="@neatlogic.framework.util.SnowflakeUtil@uniqueLong()"/>
+        INSERT INTO knowledge_document_invoke (id, knowledge_document_id, knowledge_document_version_id, source, invoke_id)
+        SELECT #{originRowId}, d.id, v.id, #{source}, #{invokeId}
         FROM knowledge_document d JOIN knowledge_document_version v ON v.id=d.knowledge_document_version_id AND v.knowledge_document_id=d.id
         WHERE d.id=#{knowledgeDocumentId}
     </insert>
 
     <insert id="insertVersionOrigin">
-        INSERT INTO knowledge_document_invoke (knowledge_document_id, knowledge_document_version_id, source, invoke_id)
-        VALUES (#{documentId}, #{versionId}, #{source}, #{invokeId})
+        <bind name="originRowId" value="@neatlogic.framework.util.SnowflakeUtil@uniqueLong()"/>
+        INSERT INTO knowledge_document_invoke (id, knowledge_document_id, knowledge_document_version_id, source, invoke_id)
+        VALUES (#{originRowId}, #{documentId}, #{versionId}, #{source}, #{invokeId})
     </insert>
 
     <select id="listReferenceVersions" resultType="com.alibaba.fastjson.JSONObject">
