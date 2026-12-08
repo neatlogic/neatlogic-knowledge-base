@@ -13,16 +13,17 @@
 package neatlogic.framework.knowledge.crossover;
 
 import com.alibaba.fastjson.JSONObject;
-import java.util.List;
-import java.util.Map;
-import neatlogic.framework.exception.type.PermissionDeniedException;
 import neatlogic.framework.crossover.ICrossoverService;
+import neatlogic.framework.exception.type.PermissionDeniedException;
 import neatlogic.framework.knowledge.dto.KnowledgeDocumentVersionVo;
 
-/** 知识模块对其他模块开放的文档操作，统一使用当前用户的知识圈权限。 */
+import java.util.List;
+import java.util.Map;
+
+/** 知识模块对其他模块开放的文档操作，统一使用当前用户的知识库权限。 */
 public interface IKnowledgeDocumentCrossoverService extends ICrossoverService {
 
-    /** 按知识圈、分类和关键词分页检索，返回可见文档及分页信息。 */
+    /** 按知识库、分类和关键词分页检索，返回可见文档及分页信息。 */
     JSONObject searchDocuments(JSONObject filter);
 
     /** 复用版本列表检索；editableDraftOnly 由内部调用方指定，限定本人仍可编辑的草稿。 */
@@ -52,6 +53,6 @@ public interface IKnowledgeDocumentCrossoverService extends ICrossoverService {
     /** 仅删除当前用户拥有且仍处于草稿状态的版本。 */
     void deleteReferenceDraft(Long documentId, Long draftId) throws Exception;
 
-    /** 判断当前用户是否属于指定知识圈。 */
+    /** 判断当前用户是否属于指定知识库。 */
     boolean isCircleMember(Long circleId);
 }

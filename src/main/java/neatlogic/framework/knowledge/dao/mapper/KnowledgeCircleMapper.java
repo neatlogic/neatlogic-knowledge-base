@@ -17,7 +17,7 @@ public interface KnowledgeCircleMapper {
     public List<KnowledgeCircleVo> searchKnowledgeCircle(KnowledgeCircleVo knowledgeCircleVo);
 
     /**
-     * 按稳定顺序返回当前租户的全部知识圈基础信息。
+     * 按稳定顺序返回当前租户的全部知识库基础信息。
      */
     public List<KnowledgeCircleVo> getAllKnowledgeCircleList();
 

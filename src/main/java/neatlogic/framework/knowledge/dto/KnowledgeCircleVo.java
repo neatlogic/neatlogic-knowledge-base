@@ -1,12 +1,12 @@
 package neatlogic.framework.knowledge.dto;
 
+import com.alibaba.fastjson.annotation.JSONField;
 import neatlogic.framework.common.constvalue.ApiParamType;
 import neatlogic.framework.common.constvalue.GroupSearch;
 import neatlogic.framework.common.dto.BasePageVo;
 import neatlogic.framework.dto.UserVo;
 import neatlogic.framework.restful.annotation.EntityField;
 import neatlogic.framework.util.SnowflakeUtil;
-import com.alibaba.fastjson.annotation.JSONField;
 import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.ArrayList;
@@ -14,9 +14,9 @@ import java.util.List;
 
 public class KnowledgeCircleVo extends BasePageVo {
 
-	@EntityField(name = "知识圈ID", type = ApiParamType.LONG)
+	@EntityField(name = "term.knowledge.circleid", type = ApiParamType.LONG)
 	private Long id;
-	@EntityField(name = "知识圈名称", type = ApiParamType.STRING)
+	@EntityField(name = "term.knowledge.circlename", type = ApiParamType.STRING)
 	private String name;
 	@EntityField(name = "知识文档数", type = ApiParamType.INTEGER)
 	private Integer documentCount;
@@ -33,7 +33,7 @@ public class KnowledgeCircleVo extends BasePageVo {
 	@EntityField(name = "知识文档类型列表", type = ApiParamType.JSONARRAY)
 	private List<KnowledgeDocumentTypeVo> documentTypeList;
 
-	/** 知识圈关联的所有对象，包括用户、组、角色 */
+	/** 知识库关联的所有对象，包括用户、组、角色 */
 	@JSONField(serialize = false)
 	private List<KnowledgeCircleUserVo> authList;
 

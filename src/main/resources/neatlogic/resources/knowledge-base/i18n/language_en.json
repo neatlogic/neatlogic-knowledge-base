@@ -11,6 +11,11 @@
       "submittedbyme": "Submitted by Me",
       "waitingforreview": "Pending My Approval"
     },
+    "circle": {
+      "hasdocuments": "Knowledge base “{0}” contains documents and cannot be deleted.",
+      "namerepeat": "Knowledge base “{0}” already exists.",
+      "notfound": "Knowledge base “{0}” does not exist."
+    },
     "fromtype": {
       "document": "Knowledge Document"
     },
@@ -22,7 +27,7 @@
       "feishu": {
         "appid": "Feishu application identifier",
         "appsecret": "Feishu application secret",
-        "wikiknowledgecircleid": "Knowledge circle corresponding to the Feishu Wiki"
+        "wikiknowledgecircleid": "Knowledge base corresponding to the Feishu Wiki"
       }
     },
     "versionstatechanged": "Cannot save knowledge version {0}. Expected status {1}, actual status {2}, deletion flag {3}. Select the document again."
@@ -34,7 +39,7 @@
   },
   "nfke": {
     "knowledgecirclenotfoundedittargetexception": {
-      "knowledgecirclenotfoundedittargetexception": "Knowledge Circle: {0} does not exist"
+      "knowledgecirclenotfoundedittargetexception": "Knowledge Base: {0} does not exist"
     },
     "knowledgedocumentdraftreviewedexception": {
       "knowledgedocumentdraftreviewedexception": "The draft has been approved and does not require repeated approval"
@@ -67,7 +72,9 @@
   },
   "term": {
     "knowledge": {
-      "circleinfo": "Knowledge Circle Information",
+      "circleid": "Knowledge Base ID",
+      "circleinfo": "Knowledge Base Information",
+      "circlename": "Knowledge Base Name",
       "documentid": "Document ID",
       "documentinfo": "Document content",
       "documentversionid": "Document version ID",
@@ -76,7 +83,7 @@
       "name": "Knowledge",
       "reviewdate": "Approval time",
       "templateinfo": "Knowledge template information",
-      "typepath": "Knowledge Circle Classification Path"
+      "typepath": "Knowledge Base Classification Path"
     }
   }
 }

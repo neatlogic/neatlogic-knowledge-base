@@ -1,8 +1,8 @@
 package neatlogic.framework.knowledge.dto;
 
+import com.alibaba.fastjson.annotation.JSONField;
 import neatlogic.framework.common.constvalue.ApiParamType;
 import neatlogic.framework.restful.annotation.EntityField;
-import com.alibaba.fastjson.annotation.JSONField;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +16,7 @@ public class KnowledgeDocumentTypeVo {
 	private String uuid;
 	@EntityField(name = "知识类型名称", type = ApiParamType.STRING)
 	private String name;
-	@EntityField(name = "知识圈ID", type = ApiParamType.LONG)
+	@EntityField(name = "term.knowledge.circleid", type = ApiParamType.LONG)
 	private Long knowledgeCircleId;
 	@EntityField(name = "父类型ID", type = ApiParamType.STRING)
 	private String parentUuid;

@@ -11,6 +11,11 @@
       "submittedbyme": "我提交的",
       "waitingforreview": "待我审批"
     },
+    "circle": {
+      "hasdocuments": "知识库“{0}”中已有文档，无法删除。",
+      "namerepeat": "知识库“{0}”已存在。",
+      "notfound": "知识库“{0}”不存在。"
+    },
     "fromtype": {
       "document": "知识文档"
     },
@@ -22,7 +27,7 @@
       "feishu": {
         "appid": "飞书应用的唯一标识",
         "appsecret": "飞书应用的密钥",
-        "wikiknowledgecircleid": "飞书 Wiki 对应的知识圈"
+        "wikiknowledgecircleid": "飞书 Wiki 对应的知识库"
       }
     },
     "versionstatechanged": "保存知识版本 {0} 失败，预期状态为 {1}，当前状态为 {2}，删除标记为 {3}，请重新选择文档。"
@@ -34,7 +39,7 @@
   },
   "nfke": {
     "knowledgecirclenotfoundedittargetexception": {
-      "knowledgecirclenotfoundedittargetexception": "知识圈：{0}不存在"
+      "knowledgecirclenotfoundedittargetexception": "知识库：{0}不存在"
     },
     "knowledgedocumentdraftreviewedexception": {
       "knowledgedocumentdraftreviewedexception": "草稿已经审批通过,无需重复审批"
@@ -67,7 +72,9 @@
   },
   "term": {
     "knowledge": {
-      "circleinfo": "知识圈信息",
+      "circleid": "知识库 ID",
+      "circleinfo": "知识库信息",
+      "circlename": "知识库名称",
       "documentid": "文档id",
       "documentinfo": "文档内容",
       "documentversionid": "文档版本id",
@@ -76,7 +83,7 @@
       "name": "知识库模块",
       "reviewdate": "审批时间",
       "templateinfo": "知识模版信息",
-      "typepath": "知识圈分类路径"
+      "typepath": "知识库分类路径"
     }
   }
 }

@@ -35,7 +35,7 @@ public class KnowledgeCircleUserVo{
 		}
 	}
 
-	@EntityField(name = "知识圈ID", type = ApiParamType.LONG)
+	@EntityField(name = "term.knowledge.circleid", type = ApiParamType.LONG)
 	private Long knowledgeCircleId;
 	@EntityField(name = "用户/角色/分组UUID", type = ApiParamType.STRING)
 	private String uuid;

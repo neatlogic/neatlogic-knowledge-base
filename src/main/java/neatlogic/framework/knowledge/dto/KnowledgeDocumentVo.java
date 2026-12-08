@@ -28,9 +28,9 @@ public class KnowledgeDocumentVo extends BaseEditorVo {
     private Integer version;
     @EntityField(name = "类型uuid", type = ApiParamType.STRING)
     private String knowledgeDocumentTypeUuid;
-    @EntityField(name = "知识圈id", type = ApiParamType.LONG)
+    @EntityField(name = "term.knowledge.circleid", type = ApiParamType.LONG)
     private Long knowledgeCircleId;
-    @EntityField(name = "知识圈名", type = ApiParamType.LONG)
+    @EntityField(name = "term.knowledge.circlename", type = ApiParamType.LONG)
     private String knowledgeCircleName;
     @EntityField(name = "标题", type = ApiParamType.STRING)
     private String title;
