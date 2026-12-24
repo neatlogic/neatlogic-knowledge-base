@@ -1,18 +1,21 @@
 package neatlogic.framework.knowledge.dto;
 
+import com.alibaba.fastjson.JSONObject;
 import neatlogic.framework.asynchronization.threadlocal.UserContext;
 import neatlogic.framework.common.constvalue.GroupSearch;
 import neatlogic.framework.knowledge.constvalue.KnowledgeDocumentVersionStatus;
 import neatlogic.framework.knowledge.constvalue.KnowledgeType;
-import com.alibaba.fastjson.JSONObject;
 
 import java.util.Arrays;
+import java.util.List;
 
 public class KnowledgeTypeVo {
 
     private String value;
     private String text;
     private int count;
+    // 仅审批菜单提供各状态的数量，默认查询条件中的 statusList 仍为状态值数组。
+    private List<JSONObject> statusList;
     private JSONObject defaultCondition;
     public KnowledgeTypeVo(KnowledgeType type) {
         this.value = type.getValue();
@@ -35,6 +38,12 @@ public class KnowledgeTypeVo {
     }
     public void setCount(int count) {
         this.count = count;
+    }
+    public List<JSONObject> getStatusList() {
+        return statusList;
+    }
+    public void setStatusList(List<JSONObject> statusList) {
+        this.statusList = statusList;
     }
     public JSONObject getDefaultCondition() {
         if(defaultCondition == null) {

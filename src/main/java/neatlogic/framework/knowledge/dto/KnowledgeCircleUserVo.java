@@ -4,10 +4,18 @@ import neatlogic.framework.common.constvalue.ApiParamType;
 import neatlogic.framework.restful.annotation.EntityField;
 import neatlogic.framework.util.$;
 
-public class KnowledgeCircleUserVo{
+import java.util.List;
+
+public class KnowledgeCircleUserVo {
+	/** 各能力分别匹配全部授权来源，同一用户命中多个角色时取并集。 */
+	public static final List<String> ADMIN_ROLES = List.of(AuthType.ADMIN.getValue());
+	public static final List<String> REVIEW_ROLES = List.of(AuthType.ADMIN.getValue(), AuthType.APPROVER.getValue());
+	public static final List<String> EDIT_ROLES = List.of(AuthType.ADMIN.getValue(), AuthType.APPROVER.getValue(), AuthType.MEMBER.getValue());
+	public static final List<String> READ_ROLES = List.of(AuthType.ADMIN.getValue(), AuthType.APPROVER.getValue(), AuthType.MEMBER.getValue(), AuthType.READER.getValue());
 
 	public enum AuthType {
-		APPROVER("approver", "审批人"), MEMBER("member", "成员");
+		APPROVER("approver", "审批人"), MEMBER("member", "可编辑成员"),
+		READER("reader", "可阅读成员"), ADMIN("admin", "管理员");
 
 		private String name;
 		private String text;
@@ -41,7 +49,7 @@ public class KnowledgeCircleUserVo{
 	private String uuid;
 	@EntityField(name = "类型", type = ApiParamType.STRING)
 	private String type;
-	@EntityField(name = "区分审批人与成员字段（approver：审批人；member：成员）", type = ApiParamType.STRING)
+	@EntityField(name = "知识库角色（管理员、审批人、可编辑成员、可阅读成员）", type = ApiParamType.STRING)
 	private String authType;
 
 	public KnowledgeCircleUserVo() {}

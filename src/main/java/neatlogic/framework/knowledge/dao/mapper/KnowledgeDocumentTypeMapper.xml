@@ -148,6 +148,20 @@
 		WHERE a.`lft` &gt;= #{lft} AND a.`rht` &lt;= #{rht} AND a.`knowledge_circle_id` = #{circleId}
 	</select>
 
+	<select id="countForeignTypes" resultType="int">
+		SELECT COUNT(*) FROM knowledge_document_type WHERE knowledge_circle_id != #{circleId}
+		AND uuid IN <foreach collection="uuids" item="uuid" open="(" separator="," close=")">#{uuid}</foreach>
+	</select>
+
+	<select id="getReferencedTypeUuids" resultType="string">
+		SELECT t.uuid FROM knowledge_document_type t
+		WHERE t.knowledge_circle_id = #{value} AND (
+			EXISTS (SELECT 1 FROM knowledge_document d WHERE d.knowledge_document_type_uuid = t.uuid AND d.is_delete = 0)
+			OR EXISTS (SELECT 1 FROM knowledge_document_version v JOIN knowledge_document d ON d.id = v.knowledge_document_id
+				WHERE v.knowledge_document_type_uuid = t.uuid AND v.status IN ('draft','submitted') AND v.is_delete = 0 AND d.is_delete = 0)
+		)
+	</select>
+
 	<select id="getDocumentCountByUuid" parameterType="java.lang.String" resultType="int">
 		SELECT COUNT(1) FROM `knowledge_document` WHERE `knowledge_document_type_uuid` = #{value} AND `knowledge_document_version_id` IS NOT NULL AND `is_delete` = 0
 	</select>

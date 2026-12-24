@@ -135,7 +135,9 @@
                 SELECT 1 FROM knowledge_circle_user kcu
                 JOIN knowledge_document_type editableType ON editableType.knowledge_circle_id = kcu.knowledge_circle_id
                 WHERE editableType.uuid = kdv.knowledge_document_type_uuid
-                <include refid="circleUserSql"/>
+                  AND editableType.knowledge_circle_id = kd.knowledge_circle_id
+                  AND kcu.auth_type IN ('admin', 'approver', 'member')
+                <include refid="circleSubjectSql"/>
             )
             <if test="editableDraftScope.knowledgeDocumentTypeUuidList != null and editableDraftScope.knowledgeDocumentTypeUuidList.size() > 0">
                 AND kdv.knowledge_document_type_uuid IN
@@ -154,7 +156,7 @@
             )
         </if>
 
-        <if test="lcuList != null and lcuList.size()>0 ">
+        <if test="lcuList != null and lcuList.size>0 ">
             and kdv.`lcu` in
             <foreach collection="lcuList" item="lcu" open="(" separator="," close=")">
                 #{lcu}
@@ -203,7 +205,7 @@
     </sql>
 
     <sql id="reviewerSql">
-        <if test="reviewerList != null and reviewerList.size()>0">
+        <if test="reviewerList != null and reviewerList.size>0">
             and kdv.`reviewer` in
             <foreach collection="reviewerList" item="reviewer" open="(" separator="," close=")">
                 #{reviewer}
@@ -211,35 +213,28 @@
         </if>
     </sql>
 
+    <!-- 只在待审分支匹配当前知识库权限。多种身份命中同一份授权时，列表和统计都只计算一次。 -->
     <sql id="approveSql">
-        <if test="(reviewerList != null and reviewerList.size()>0) or (reviewerTeamUuidList != null and reviewerTeamUuidList.size()>0) or (reviewerRoleUuidList != null and reviewerRoleUuidList.size()>0)">
-            and (
-            <if test="reviewerList != null and reviewerList.size()>0">
-                (
-                kcu.type = "user" and kcu.auth_type = "approver" and kcu.uuid in
-                <foreach collection="reviewerList" item="reviewer" open="(" separator="," close=")">
-                    #{reviewer}
-                </foreach>
-                )
-            </if>
-            <if test="reviewerTeamUuidList != null and reviewerTeamUuidList.size()>0">
-                or
-                (
-                kcu.type = "team" and kcu.auth_type = "approver" and kcu.uuid in
-                <foreach collection="reviewerTeamUuidList" item="reviewerTeam" open="(" separator="," close=")">
-                    #{reviewerTeam}
-                </foreach>
-                )
-            </if>
-            <if test="reviewerRoleUuidList != null and reviewerRoleUuidList.size()>0">
-                or
-                (
-                kcu.type = "role" and kcu.auth_type = "approver" and kcu.uuid in
-                <foreach collection="reviewerRoleUuidList" item="reviewerRole" open="(" separator="," close=")">
-                    #{reviewerRole}
-                </foreach>
-                )
-            </if>
+        <if test="(reviewerList != null and reviewerList.size>0) or (reviewerTeamUuidList != null and reviewerTeamUuidList.size>0) or (reviewerRoleUuidList != null and reviewerRoleUuidList.size>0)">
+            AND kd.is_delete = 0 AND kdv.is_delete = 0
+            AND EXISTS (
+                SELECT 1 FROM knowledge_circle_user kcu
+                WHERE kcu.knowledge_circle_id = kd.knowledge_circle_id
+                  AND kcu.auth_type IN ('admin', 'approver')
+                  AND ((kcu.type = 'common' AND kcu.uuid = 'alluser')
+                <if test="reviewerList != null and reviewerList.size>0">
+                    OR (kcu.type = 'user' AND kcu.uuid IN
+                    <foreach collection="reviewerList" item="reviewer" open="(" separator="," close=")">#{reviewer}</foreach>)
+                </if>
+                <if test="reviewerTeamUuidList != null and reviewerTeamUuidList.size>0">
+                    OR (kcu.type = 'team' AND kcu.uuid IN
+                    <foreach collection="reviewerTeamUuidList" item="reviewerTeam" open="(" separator="," close=")">#{reviewerTeam}</foreach>)
+                </if>
+                <if test="reviewerRoleUuidList != null and reviewerRoleUuidList.size>0">
+                    OR (kcu.type = 'role' AND kcu.uuid IN
+                    <foreach collection="reviewerRoleUuidList" item="reviewerRole" open="(" separator="," close=")">#{reviewerRole}</foreach>)
+                </if>
+                  )
             )
         </if>
     </sql>
@@ -256,8 +251,6 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id` AND
-        kcu.`auth_type` = 'approver'
         <where>
             <include refid="searchDocumentVersionSql"/>
             and kdv.`status` in ('passed','rejected')
@@ -272,8 +265,6 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id` AND
-        kcu.`auth_type` = 'approver'
         <where>
             <include refid="searchDocumentVersionSql"/>
             and kdv.`status` in ('submitted')
@@ -297,8 +288,6 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id` AND
-        kcu.`auth_type` = 'approver'
         <where>
             <include refid="searchDocumentVersionSql"/>
             and kdv.`status` in ('passed','rejected')
@@ -313,8 +302,6 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id` AND
-        kcu.`auth_type` = 'approver'
         <where>
             <include refid="searchDocumentVersionSql"/>
             and kdv.`status` in ('submitted')
@@ -333,11 +320,9 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id` AND
-        kcu.`auth_type` = 'approver'
         <where>
             <include refid="searchDocumentVersionSql"/>
-            <if test="statusList != null and statusList.size()>0">
+            <if test="statusList != null and statusList.size>0">
                 and kdv.`status` in
                 <foreach collection="statusList" item="status" open="(" separator="," close=")">
                     #{status}
@@ -366,11 +351,9 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id` AND
-        kcu.`auth_type` = 'approver'
         <where>
             <include refid="searchDocumentVersionSql"/>
-            <if test="statusList != null and statusList.size()>0">
+            <if test="statusList != null and statusList.size>0">
                 and kdv.`status` in
                 <foreach collection="statusList" item="status" open="(" separator="," close=")">
                     #{status}
@@ -408,8 +391,20 @@
         </association>
     </resultMap>
 
-    <select id="getKnowledgeDocumentByIdList" parameterType="java.util.List" resultMap="knowledgeDocumentMap">
+    <select id="getKnowledgeDocumentByIdList" resultMap="knowledgeDocumentMap">
         SELECT
+        (SELECT `count` FROM `knowledge_document_view_count` WHERE knowledge_document_id = kd.`id`) AS viewCount,
+        (SELECT COUNT(1) FROM `knowledge_document_favor` WHERE knowledge_document_id = kd.`id`) AS favorCount,
+        (SELECT COUNT(1) FROM `knowledge_document_collect` WHERE knowledge_document_id = kd.`id`) AS collectCount,
+        <include refid="knowledgeDocumentByIdListSql"/>
+    </select>
+
+    <select id="getKnowledgeDocumentCardsByIdList" resultMap="knowledgeDocumentMap">
+        SELECT
+        <include refid="knowledgeDocumentByIdListSql"/>
+    </select>
+
+    <sql id="knowledgeDocumentByIdListSql">
         kd.id,
         kdv.`version`,
         kdv.`id` AS knowledgeDocumentVersionId,
@@ -423,10 +418,8 @@
         (SELECT `user_name` FROM `user` WHERE `uuid` = kdv.`lcu`) AS lcuName,
         ktg.`id` AS tagId,
         ktg.`name` AS tagName,
-        (SELECT `count` FROM `knowledge_document_view_count` WHERE knowledge_document_id = kd.`id`) AS viewCount,
-        (SELECT COUNT(1) FROM `knowledge_document_favor` WHERE knowledge_document_id = kd.`id`) AS favorCount,
-        (SELECT COUNT(1) FROM `knowledge_document_collect` WHERE knowledge_document_id = kd.`id`) AS collectCount,
         (SELECT GROUP_CONCAT( `name` ORDER BY `lft` SEPARATOR '/') FROM `knowledge_document_type` WHERE
+        knowledge_circle_id = kd.knowledge_circle_id AND
         lft &lt; (SELECT a.lft FROM `knowledge_document_type` a WHERE a.uuid = kdv.knowledge_document_type_uuid)
         AND
         rht > (SELECT a.rht FROM `knowledge_document_type` a WHERE a.uuid = kdv.knowledge_document_type_uuid)
@@ -443,8 +436,8 @@
         <foreach collection="documentIdList" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        ORDER BY kdv.lcd DESC
-    </select>
+        ORDER BY kdv.lcd DESC, kd.id DESC
+    </sql>
 
     <sql id="searchDocumentSql">
         <if test="keywordList != null and keywordList.size() > 0">
@@ -458,7 +451,7 @@
             </foreach>
             )
         </if>
-        <if test="lcuList != null and lcuList.size()>0 ">
+        <if test="lcuList != null and lcuList.size>0 ">
             and kdv.`lcu` in
             <foreach collection="lcuList" item="lcu" open="(" separator="," close=")">
                 #{lcu}
@@ -476,7 +469,7 @@
                 #{tag}
             </foreach>
         </if>
-        <if test="statusList != null and statusList.size()>0">
+        <if test="statusList != null and statusList.size>0">
             and kdv.`status` in
             <foreach collection="statusList" item="status" open="(" separator="," close=")">
                 #{status}
@@ -503,7 +496,7 @@
     </sql>
 
     <sql id="searchDocumentSql" databaseId="tidb">
-        <if test="lcuList != null and lcuList.size()>0 ">
+        <if test="lcuList != null and lcuList.size>0 ">
             and kdv.`lcu` in
             <foreach collection="lcuList" item="lcu" open="(" separator="," close=")">
                 #{lcu}
@@ -521,7 +514,7 @@
                 #{tag}
             </foreach>
         </if>
-        <if test="statusList != null and statusList.size()>0">
+        <if test="statusList != null and statusList.size>0">
             and kdv.`status` in
             <foreach collection="statusList" item="status" open="(" separator="," close=")">
                 #{status}
@@ -547,10 +540,41 @@
         </if>
     </sql>
 
+    <select id="getAuthorizedCircleIds" resultType="java.lang.Long">
+        <bind name="circleUserUuid" value="scope.circleUserUuid"/>
+        <bind name="circleTeamUuidList" value="scope.circleTeamUuidList"/>
+        <bind name="circleRoleUuidList" value="scope.circleRoleUuidList"/>
+        SELECT DISTINCT kcu.knowledge_circle_id
+        FROM knowledge_circle_user kcu
+        WHERE kcu.auth_type IN
+        <foreach collection="roles" item="role" open="(" separator="," close=")">#{role}</foreach>
+        <if test="scope.knowledgeCircleId != null">
+            AND kcu.knowledge_circle_id = #{scope.knowledgeCircleId}
+        </if>
+        <include refid="circleSubjectSql"/>
+    </select>
+
+    <!-- 旧版内链和收藏检索也必须在分页、统计之前应用阅读权限。 -->
+    <sql id="legacyReadableDocument">
+        <bind name="circleUserUuid" value="auth.userUuid"/>
+        <bind name="circleTeamUuidList" value="auth.teamUuidList"/>
+        <bind name="circleRoleUuidList" value="auth.roleUuidList"/>
+        AND EXISTS (
+            SELECT 1 FROM knowledge_circle_user kcu
+            WHERE kcu.knowledge_circle_id = b.knowledge_circle_id
+            <include refid="circleUserSql"/>
+        )
+    </sql>
+
     <sql id="circleUserSql">
+        AND kcu.auth_type IN ('admin', 'approver', 'member', 'reader')
+        <include refid="circleSubjectSql"/>
+    </sql>
+
+    <sql id="circleSubjectSql">
         and ((kcu.`type` = 'common' and kcu.`uuid` = 'alluser')
         OR (kcu.type = "user" and kcu.uuid = #{circleUserUuid})
-        <if test="circleTeamUuidList != null and circleTeamUuidList.size()>0">
+        <if test="circleTeamUuidList != null and circleTeamUuidList.size>0">
             or
             (
             kcu.type = "team" and kcu.uuid in
@@ -559,7 +583,7 @@
             </foreach>
             )
         </if>
-        <if test="circleRoleUuidList != null and circleRoleUuidList.size()>0">
+        <if test="circleRoleUuidList != null and circleRoleUuidList.size>0">
             or
             (
             kcu.type = "role" and kcu.uuid in
@@ -582,14 +606,16 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_document_collect` kdc ON kd.id = kdc.`knowledge_document_id`
+        <if test="collector != null and collector != ''">
+            LEFT JOIN `knowledge_document_collect` kdc ON kd.id = kdc.`knowledge_document_id`
+        </if>
         LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id`
         where
         kd.`is_delete` = 0 AND kdv.`is_delete` = 0
         <include refid="searchDocumentSql"/>
         <include refid="circleUserSql"/>
         GROUP BY kd.id
-        order by kdv.lcd desc
+        order by kdv.lcd desc, kd.id desc
         <if test="needPage">
             limit #{startNum}, #{pageSize}
         </if>
@@ -617,14 +643,16 @@
             LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
             kdt.`knowledge_document_version_id` = kdv.`id`
             LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-            LEFT JOIN `knowledge_document_collect` kdc ON kd.id = kdc.`knowledge_document_id`
+            <if test="collector != null and collector != ''">
+                LEFT JOIN `knowledge_document_collect` kdc ON kd.id = kdc.`knowledge_document_id`
+            </if>
             LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id`
             where
             kd.`is_delete` = 0 AND kdv.`is_delete` = 0
             <include refid="searchDocumentSql"/>
             <include refid="circleUserSql"/>
         ) c ON c.id = a.`id`
-        order by b.lcd desc
+        order by b.lcd desc, a.id desc
         <if test="needPage">
             limit #{startNum}, #{pageSize}
         </if>
@@ -640,7 +668,9 @@
         LEFT JOIN `knowledge_document_tag` kdt ON kdt.`knowledge_document_id` = kdv.`knowledge_document_id` AND
         kdt.`knowledge_document_version_id` = kdv.`id`
         LEFT JOIN `knowledge_tag` ktg ON kdt.`tag_id` = ktg.`id`
-        LEFT JOIN `knowledge_document_collect` kdc ON kd.id = kdc.`knowledge_document_id`
+        <if test="collector != null and collector != ''">
+            LEFT JOIN `knowledge_document_collect` kdc ON kd.id = kdc.`knowledge_document_id`
+        </if>
         LEFT JOIN `knowledge_circle_user` kcu ON kcu.`knowledge_circle_id` = kd.`knowledge_circle_id`
         where
         kd.`is_delete` = 0 AND kdv.`is_delete` = 0
@@ -849,6 +879,7 @@
         SELECT
         a.`id`,
         b.`title`,
+        b.knowledge_circle_id AS knowledgeCircleId,
         a.`knowledge_document_type_uuid` AS knowledgeDocumentTypeUuid,
         a.`knowledge_document_id` AS knowledgeDocumentId,
         a.`from_version` AS fromVersion,
@@ -865,7 +896,7 @@
         <if test="keyword != null and keyword != ''">
             AND a.`title` LIKE CONCAT('%', #{keyword}, '%')
         </if>
-        <if test="statusList != null and statusList.size() > 0">
+        <if test="statusList != null and statusList.size > 0">
             AND a.`status` IN
             <foreach collection="statusList" item="status" open="(" separator="," close=")">
                 #{status}
@@ -886,7 +917,7 @@
         <if test="keyword != null and keyword != ''">
             AND `title` LIKE CONCAT('%', #{keyword}, '%')
         </if>
-        <if test="statusList != null and statusList.size() > 0">
+        <if test="statusList != null and statusList.size > 0">
             AND `status` IN
             <foreach collection="statusList" item="status" open="(" separator="," close=")">
                 #{status}
@@ -967,16 +998,16 @@
     </select>
 
     <sql id="getKnowledgeDocumentWaitingForReviewSql">
-        WHERE a.`auth_type` = 'approver'
-        AND ((type = 'user' AND a.`uuid` = #{userUuid})
-        <if test="teamUuidList != null and teamUuidList.size() > 0">
+        WHERE a.`auth_type` IN ('admin', 'approver')
+        AND ((a.type = 'common' AND a.uuid = 'alluser') OR (a.type = 'user' AND a.`uuid` = #{userUuid})
+        <if test="teamUuidList != null and teamUuidList.size > 0">
             OR (type = 'team' AND a.`uuid` IN
             <foreach collection="teamUuidList" item="teamUuid" open="(" separator="," close=")">
                 #{teamUuid}
             </foreach>
             )
         </if>
-        <if test="roleUuidList != null and roleUuidList.size() > 0">
+        <if test="roleUuidList != null and roleUuidList.size > 0">
             OR (type = 'role' AND a.`uuid` IN
             <foreach collection="roleUuidList" item="roleUuid" open="(" separator="," close=")">
                 #{roleUuid}
@@ -992,7 +1023,7 @@
     <select id="getKnowledgeDocumentWaitingForReviewList"
             parameterType="neatlogic.framework.knowledge.dto.KnowledgeDocumentVersionVo"
             resultType="neatlogic.framework.knowledge.dto.KnowledgeDocumentVersionVo">
-        SELECT
+        SELECT DISTINCT
         c.`id`,
         b.`title`,
         c.`knowledge_document_type_uuid` AS knowledgeDocumentTypeUuid,
@@ -1005,7 +1036,7 @@
         c.`size`
         FROM `knowledge_circle_user` a
         JOIN `knowledge_document` b ON b.`knowledge_circle_id` = a.`knowledge_circle_id` AND b.`is_delete` = 0
-        JOIN `knowledge_document_version` c ON c.`knowledge_document_id` = b.`id` AND c.`status` = 'submitted'
+        JOIN `knowledge_document_version` c ON c.`knowledge_document_id` = b.`id` AND c.`status` = 'submitted' AND c.is_delete = 0
         <include refid="getKnowledgeDocumentWaitingForReviewSql"/>
         ORDER BY c.`lcd` DESC
         <if test="basePageVo != null and basePageVo.needPage">
@@ -1069,32 +1100,36 @@
         ORDER BY `version` DESC
     </select>
 
-    <select id="getKnowledgeDocumentListForInternalLink" parameterType="neatlogic.framework.common.dto.BasePageVo"
+    <select id="getKnowledgeDocumentListForInternalLink"
             resultType="neatlogic.framework.common.dto.ValueTextVo">
         SELECT
-        a.`title` AS text,
-        a.`id` AS value
-        FROM `knowledge_document` a
-        WHERE a.`is_delete` = 0
-        AND a.`knowledge_document_version_id` IS NOT NULL
-        <if test="keyword != null and keyword != ''">
-            AND a.`title` LIKE CONCAT('%', #{keyword}, '%')
+        b.`title` AS text,
+        b.`id` AS value
+        FROM `knowledge_document` b
+        JOIN knowledge_document_version c ON c.id = b.knowledge_document_version_id
+        WHERE b.`is_delete` = 0
+        AND c.is_delete = 0 AND c.status = 'passed'
+        <include refid="legacyReadableDocument"/>
+        <if test="page.keyword != null and page.keyword != ''">
+            AND b.`title` LIKE CONCAT('%', #{page.keyword}, '%')
         </if>
-        ORDER BY a.`title`
-        <if test="needPage">
-            limit #{startNum}, #{pageSize}
+        ORDER BY b.`title`
+        <if test="page.needPage">
+            limit #{page.startNum}, #{page.pageSize}
         </if>
     </select>
 
-    <select id="getKnowledgeDocumentCountForInternalLink" parameterType="neatlogic.framework.common.dto.BasePageVo"
+    <select id="getKnowledgeDocumentCountForInternalLink"
             resultType="int">
         SELECT
         COUNT(1)
-        FROM `knowledge_document` a
-        WHERE a.`is_delete` = 0
-        AND a.`knowledge_document_version_id` IS NOT NULL
-        <if test="keyword != null and keyword != ''">
-            AND a.`title` LIKE CONCAT('%', #{keyword}, '%')
+        FROM `knowledge_document` b
+        JOIN knowledge_document_version c ON c.id = b.knowledge_document_version_id
+        WHERE b.`is_delete` = 0
+        AND c.is_delete = 0 AND c.status = 'passed'
+        <include refid="legacyReadableDocument"/>
+        <if test="page.keyword != null and page.keyword != ''">
+            AND b.`title` LIKE CONCAT('%', #{page.keyword}, '%')
         </if>
     </select>
 
@@ -1162,14 +1197,14 @@
         <if test="userUuid != null and userUuid != ''">
             OR (a.`type` = 'user' AND a.`uuid` = #{userUuid})
         </if>
-        <if test="teamUuidList != null and teamUuidList.size() > 0">
+        <if test="teamUuidList != null and teamUuidList.size > 0">
             OR (a.`type` = 'team' AND a.`uuid` IN
             <foreach collection="teamUuidList" item="teamUuid" open="(" separator="," close=")">
                 #{teamUuid}
             </foreach>
             )
         </if>
-        <if test="roleUuidList != null and roleUuidList.size() > 0">
+        <if test="roleUuidList != null and roleUuidList.size > 0">
             OR (a.`type` = 'role' AND a.`uuid` IN
             <foreach collection="roleUuidList" item="roleUuid" open="(" separator="," close=")">
                 #{roleUuid}
@@ -1182,19 +1217,19 @@
         SELECT
         IF(COUNT(1)=0, 0, 1)
         FROM `knowledge_circle_user`
-        WHERE `auth_type` = 'approver'
+        WHERE `auth_type` IN ('admin', 'approver')
         AND ((type = 'common' AND `uuid` = 'alluser')
         <if test="userUuid != null and userUuid != ''">
             OR (type = 'user' AND `uuid` = #{userUuid})
         </if>
-        <if test="teamUuidList != null and teamUuidList.size() > 0">
+        <if test="teamUuidList != null and teamUuidList.size > 0">
             OR (type = 'team' AND `uuid` IN
             <foreach collection="teamUuidList" item="teamUuid" open="(" separator="," close=")">
                 #{teamUuid}
             </foreach>
             )
         </if>
-        <if test="roleUuidList != null and roleUuidList.size() > 0">
+        <if test="roleUuidList != null and roleUuidList.size > 0">
             OR (type = 'role' AND `uuid` IN
             <foreach collection="roleUuidList" item="roleUuid" open="(" separator="," close=")">
                 #{roleUuid}
@@ -1208,22 +1243,22 @@
     </select>
 
     <select id="getUserAllApproverCircleIdList" resultType="java.lang.Long">
-        SELECT
+        SELECT DISTINCT
         knowledge_circle_id
         FROM `knowledge_circle_user`
-        WHERE `auth_type` = 'approver'
+        WHERE `auth_type` IN ('admin', 'approver')
         AND ((type = 'common' AND `uuid` = 'alluser')
         <if test="userUuid != null and userUuid != ''">
             OR (type = 'user' AND `uuid` = #{userUuid})
         </if>
-        <if test="teamUuidList != null and teamUuidList.size() > 0">
+        <if test="teamUuidList != null and teamUuidList.size > 0">
             OR (type = 'team' AND `uuid` IN
             <foreach collection="teamUuidList" item="teamUuid" open="(" separator="," close=")">
                 #{teamUuid}
             </foreach>
             )
         </if>
-        <if test="roleUuidList != null and roleUuidList.size() > 0">
+        <if test="roleUuidList != null and roleUuidList.size > 0">
             OR (type = 'role' AND `uuid` IN
             <foreach collection="roleUuidList" item="roleUuid" open="(" separator="," close=")">
                 #{roleUuid}
@@ -1237,18 +1272,19 @@
         SELECT
         COUNT(1)
         FROM `knowledge_circle_user`
-        WHERE ((type = 'common' AND `uuid` = 'alluser')
+        WHERE auth_type IN ('admin', 'approver', 'member', 'reader')
+        AND ((type = 'common' AND `uuid` = 'alluser')
         <if test="userUuid != null and userUuid != ''">
             OR (type = 'user' AND `uuid` = #{userUuid})
         </if>
-        <if test="teamUuidList != null and teamUuidList.size() > 0">
+        <if test="teamUuidList != null and teamUuidList.size > 0">
             OR (type = 'team' AND `uuid` IN
             <foreach collection="teamUuidList" item="teamUuid" open="(" separator="," close=")">
                 #{teamUuid}
             </foreach>
             )
         </if>
-        <if test="roleUuidList != null and roleUuidList.size() > 0">
+        <if test="roleUuidList != null and roleUuidList.size > 0">
             OR (type = 'role' AND `uuid` IN
             <foreach collection="roleUuidList" item="roleUuid" open="(" separator="," close=")">
                 #{roleUuid}
@@ -1267,6 +1303,7 @@
         SELECT
         a.`id`,
         b.`title`,
+        b.knowledge_circle_id AS knowledgeCircleId,
         a.`knowledge_document_type_uuid` AS knowledgeDocumentTypeUuid,
         a.`knowledge_document_id` AS knowledgeDocumentId,
         a.`version`,
@@ -1280,6 +1317,7 @@
         FROM `knowledge_document_version` a
         JOIN `knowledge_document` b ON b.`knowledge_document_version_id` = a.`id` AND b.`knowledge_document_type_uuid` =
         #{knowledgeDocumentTypeUuid} AND b.`is_delete` = 0
+        AND b.knowledge_circle_id = #{knowledgeCircleId} AND a.is_delete = 0 AND a.status = 'passed'
         <where>
             <if test="keyword != null and keyword != ''">
                 AND b.`title` LIKE CONCAT('%', #{keyword}, '%')
@@ -1295,13 +1333,11 @@
             parameterType="neatlogic.framework.knowledge.dto.KnowledgeDocumentVo" resultType="int">
         SELECT
         COUNT(1)
-        FROM `knowledge_document`
-        WHERE `is_delete` = 0
-        <if test="knowledgeDocumentTypeUuid != null and knowledgeDocumentTypeUuid != ''">
-            AND `knowledge_document_type_uuid` = #{knowledgeDocumentTypeUuid}
-        </if>
+        FROM knowledge_document b JOIN knowledge_document_version a ON b.knowledge_document_version_id = a.id
+        WHERE b.is_delete = 0 AND a.is_delete = 0 AND a.status = 'passed'
+        AND b.knowledge_circle_id = #{knowledgeCircleId} AND b.knowledge_document_type_uuid = #{knowledgeDocumentTypeUuid}
         <if test="keyword != null and keyword != ''">
-            AND `title` LIKE CONCAT('%', #{keyword}, '%')
+            AND b.`title` LIKE CONCAT('%', #{keyword}, '%')
         </if>
     </select>
 
@@ -1321,11 +1357,11 @@
     </select>
 
     <select id="getKnowledgeDocumentVersionMyCollectList"
-            parameterType="neatlogic.framework.knowledge.dto.KnowledgeDocumentCollectVo"
             resultType="neatlogic.framework.knowledge.dto.KnowledgeDocumentVersionVo">
         SELECT
         c.`id`,
         b.`title`,
+        b.knowledge_circle_id AS knowledgeCircleId,
         c.`knowledge_document_type_uuid` AS knowledgeDocumentTypeUuid,
         c.`knowledge_document_id` AS knowledgeDocumentId,
         c.`from_version` AS fromVersion,
@@ -1341,26 +1377,28 @@
         FROM `knowledge_document_collect` a
         JOIN `knowledge_document` b ON b.`id` = a.`knowledge_document_id` AND b.`is_delete` = 0
         JOIN `knowledge_document_version` c ON c.`id` = b.`knowledge_document_version_id`
-        WHERE a.`user_uuid` = #{userUuid}
-        <if test="keyword != null and keyword != ''">
-            AND b.`title` LIKE CONCAT('%', #{keyword}, '%')
+        WHERE a.`user_uuid` = #{page.userUuid} AND c.is_delete = 0 AND c.status = 'passed'
+        <include refid="legacyReadableDocument"/>
+        <if test="page.keyword != null and page.keyword != ''">
+            AND b.`title` LIKE CONCAT('%', #{page.keyword}, '%')
         </if>
         ORDER BY a.`fcd` DESC
-        <if test="needPage">
-            limit #{startNum}, #{pageSize}
+        <if test="page.needPage">
+            limit #{page.startNum}, #{page.pageSize}
         </if>
     </select>
 
     <select id="getKnowledgeDocumentVersionMyCollectCount"
-            parameterType="neatlogic.framework.knowledge.dto.KnowledgeDocumentCollectVo" resultType="int">
+            resultType="int">
         SELECT
         COUNT(1)
         FROM `knowledge_document_collect` a
         JOIN `knowledge_document` b ON b.`id` = a.`knowledge_document_id` AND b.`is_delete` = 0
         JOIN `knowledge_document_version` c ON c.`id` = b.`knowledge_document_version_id`
-        WHERE a.`user_uuid` = #{userUuid}
-        <if test="keyword != null and keyword != ''">
-            AND b.`title` LIKE CONCAT('%', #{keyword}, '%')
+        WHERE a.`user_uuid` = #{page.userUuid} AND c.is_delete = 0 AND c.status = 'passed'
+        <include refid="legacyReadableDocument"/>
+        <if test="page.keyword != null and page.keyword != ''">
+            AND b.`title` LIKE CONCAT('%', #{page.keyword}, '%')
         </if>
     </select>
 

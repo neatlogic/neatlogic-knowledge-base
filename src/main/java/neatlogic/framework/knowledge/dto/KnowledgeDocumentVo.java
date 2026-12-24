@@ -128,6 +128,7 @@ public class KnowledgeDocumentVo extends BaseEditorVo {
         this.setPageSize(tmpVo.getPageSize());
         this.setCurrentPage(tmpVo.getCurrentPage());
         this.setKeyword(tmpVo.getKeyword());
+        this.knowledgeCircleId = tmpVo.getKnowledgeCircleId();
         this.knowledgeDocumentTypeUuid = tmpVo.getKnowledgeDocumentTypeUuid();
         this.lcuList = tmpVo.getLcuList();
         this.tagList = tmpVo.getTagList();

@@ -3,6 +3,7 @@ package neatlogic.framework.knowledge.dao.mapper;
 import com.alibaba.fastjson.JSONObject;
 import neatlogic.framework.common.dto.BasePageVo;
 import neatlogic.framework.common.dto.ValueTextVo;
+import neatlogic.framework.dto.AuthenticationInfoVo;
 import neatlogic.framework.fulltextindex.dto.fulltextindex.FullTextIndexTypeVo;
 import neatlogic.framework.knowledge.dto.*;
 import org.apache.ibatis.annotations.Param;
@@ -21,6 +22,9 @@ public interface KnowledgeDocumentMapper {
     KnowledgeDocumentVo getKnowledgeDocumentByTitle(String title);
 
     List<KnowledgeDocumentVo> getKnowledgeDocumentByIdList(@Param("documentIdList") List<Long> documentIdList);
+
+    /** 查询文档卡片，跳过每篇文档的阅读、点赞和收藏统计。 */
+    List<KnowledgeDocumentVo> getKnowledgeDocumentCardsByIdList(@Param("documentIdList") List<Long> documentIdList);
 
     List<KnowledgeDocumentVersionVo> getKnowledgeDocumentVersionByIdList(@Param("documentVersionIdList") List<Long> documentVersionIdList);
 
@@ -94,9 +98,9 @@ public interface KnowledgeDocumentMapper {
 
     List<ValueTextVo> getKnowledgeDocumentHistorialVersionListForSelectByKnowledgeDocumentId(Long knowledgeDocumentId);
 
-    List<ValueTextVo> getKnowledgeDocumentListForInternalLink(BasePageVo basePageVo);
+    List<ValueTextVo> getKnowledgeDocumentListForInternalLink(@Param("page") BasePageVo basePageVo, @Param("auth") AuthenticationInfoVo auth);
 
-    int getKnowledgeDocumentCountForInternalLink(BasePageVo basePageVo);
+    int getKnowledgeDocumentCountForInternalLink(@Param("page") BasePageVo basePageVo, @Param("auth") AuthenticationInfoVo auth);
 
     int getCurrentUserKnowledgeDocumentCount(
             @Param("userUuid") String userUuid,
@@ -110,6 +114,9 @@ public interface KnowledgeDocumentMapper {
             @Param("teamUuidList") List<String> teamUuidList,
             @Param("roleUuidList") List<String> roleUuidList
     );
+
+    /** 批量获取当前用户按指定权限可操作的知识库，避免逐条文档重复鉴权。 */
+    List<Long> getAuthorizedCircleIds(@Param("scope") KnowledgeDocumentVo scope, @Param("roles") List<String> roles);
 
     List<Long> getUserAllApproverCircleIdList(
             @Param("userUuid") String userUuid,
@@ -150,9 +157,9 @@ public interface KnowledgeDocumentMapper {
 
     int checkIfTheVersionIsTheCurrentVersion(KnowledgeDocumentVersionVo knowledgeDocumentVersionVo);
 
-    List<KnowledgeDocumentVersionVo> getKnowledgeDocumentVersionMyCollectList(KnowledgeDocumentCollectVo knowledgeDocumentCollectVo);
+    List<KnowledgeDocumentVersionVo> getKnowledgeDocumentVersionMyCollectList(@Param("page") KnowledgeDocumentCollectVo knowledgeDocumentCollectVo, @Param("auth") AuthenticationInfoVo auth);
 
-    int getKnowledgeDocumentVersionMyCollectCount(KnowledgeDocumentCollectVo knowledgeDocumentCollectVo);
+    int getKnowledgeDocumentVersionMyCollectCount(@Param("page") KnowledgeDocumentCollectVo knowledgeDocumentCollectVo, @Param("auth") AuthenticationInfoVo auth);
 
     List<Long> getKnowledgeDocumentCollectDocumentIdListByUserUuidAndDocumentIdList(@Param("userUuid") String userUuid, @Param("knowledgeDocumentIdList") List<Long> knowledgeDocumentIdList);
 

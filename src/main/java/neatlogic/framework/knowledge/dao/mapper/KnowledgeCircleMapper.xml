@@ -2,6 +2,123 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="neatlogic.framework.knowledge.dao.mapper.KnowledgeCircleMapper">
 
+	<!-- 只按当前登录用户的真实身份匹配，类型与标识必须同时命中。 -->
+	<sql id="matchedSubject">
+		(
+				(u.type = 'common' AND u.uuid = 'alluser')
+				OR (u.type = 'user' AND u.uuid = #{auth.userUuid})
+				<if test="auth.teamUuidList != null and auth.teamUuidList.size > 0">
+					OR (u.type = 'team' AND u.uuid IN
+					<foreach collection="auth.teamUuidList" item="team" separator="," open="(" close=")">#{team}</foreach>)
+				</if>
+				<if test="auth.roleUuidList != null and auth.roleUuidList.size > 0">
+					OR (u.type = 'role' AND u.uuid IN
+					<foreach collection="auth.roleUuidList" item="role" separator="," open="(" close=")">#{role}</foreach>)
+				</if>
+		)
+	</sql>
+
+	<sql id="matchedRole">
+		<choose>
+			<when test="auth != null and auth.userUuid != null and roles != null and roles.size > 0">
+				u.auth_type IN
+				<foreach collection="roles" item="roleName" open="(" separator="," close=")">#{roleName}</foreach>
+				AND <include refid="matchedSubject"/>
+			</when>
+			<otherwise>1 = 0</otherwise>
+		</choose>
+	</sql>
+
+	<select id="checkCircleRole" resultType="int">
+		SELECT EXISTS (SELECT 1 FROM knowledge_circle_user u WHERE <include refid="matchedRole"/>
+			<if test="circleId != null">AND u.knowledge_circle_id = #{circleId}</if>
+		)
+	</select>
+
+	<select id="getCircleRoles" resultType="string">
+		SELECT DISTINCT u.auth_type FROM knowledge_circle_user u
+		WHERE u.knowledge_circle_id = #{circleId} AND <include refid="matchedSubject"/>
+	</select>
+
+	<select id="lockCircle" resultType="long">
+		SELECT id FROM knowledge_circle WHERE id = #{value} FOR UPDATE
+	</select>
+
+	<select id="getValidSubjectUuids" resultType="string">
+		SELECT uuid FROM
+		<choose>
+			<when test="type == 'user'">`user` WHERE is_active = 1</when>
+			<when test="type == 'team'">`team` WHERE 1 = 1</when>
+			<when test="type == 'role'">`role` WHERE 1 = 1</when>
+			<otherwise>`user` WHERE 1 = 0</otherwise>
+		</choose>
+		AND is_delete = 0 AND uuid IN
+		<foreach collection="uuids" item="uuid" separator="," open="(" close=")">#{uuid}</foreach>
+	</select>
+
+	<sql id="circleOptionsWhere">
+		WHERE EXISTS (SELECT 1 FROM knowledge_circle_user u
+			WHERE u.knowledge_circle_id = c.id AND <include refid="matchedRole"/>)
+		<if test="page.keyword != null and page.keyword != ''">
+			AND c.name LIKE CONCAT('%', #{page.keyword}, '%')
+		</if>
+	</sql>
+
+	<select id="searchCircleOptions" resultType="com.alibaba.fastjson.JSONObject">
+		SELECT c.id, c.name FROM knowledge_circle c
+		<include refid="circleOptionsWhere"/>
+		ORDER BY c.name, c.id
+		<if test="page.needPage">LIMIT #{page.startNum}, #{page.pageSize}</if>
+	</select>
+
+	<select id="countCircleOptions" resultType="int">
+		SELECT COUNT(*) FROM knowledge_circle c
+		<include refid="circleOptionsWhere"/>
+	</select>
+
+	<sql id="visibleCircleWhere">
+		WHERE EXISTS (
+			SELECT 1 FROM knowledge_circle_user u
+			WHERE u.knowledge_circle_id = c.id AND <include refid="matchedSubject"/>
+		)
+		<if test="page != null and page.keyword != null and page.keyword != ''">
+			AND c.name LIKE CONCAT('%', #{page.keyword}, '%')
+		</if>
+	</sql>
+
+	<select id="searchVisibleCircles" resultType="com.alibaba.fastjson.JSONObject">
+		SELECT c.id, c.name
+		, CASE WHEN EXISTS (SELECT 1 FROM knowledge_circle_user u WHERE u.knowledge_circle_id = c.id
+			AND u.auth_type IN ('member','admin','approver') AND <include refid="matchedSubject"/>) THEN 1 ELSE 0 END AS canEdit
+		, CASE WHEN EXISTS (SELECT 1 FROM knowledge_circle_user u WHERE u.knowledge_circle_id = c.id
+			AND u.auth_type = 'admin' AND <include refid="matchedSubject"/>) THEN 1 ELSE 0 END AS canManage
+		<if test="page != null">, c.description, c.icon, c.cover</if>
+		FROM knowledge_circle c
+		<include refid="visibleCircleWhere"/>
+		<if test="circleId != null">
+			AND c.id = #{circleId}
+		</if>
+		ORDER BY c.name, c.id
+		<if test="page != null">
+			LIMIT #{page.startNum}, #{page.pageSize}
+		</if>
+	</select>
+
+	<select id="countVisibleCircles" resultType="int">
+		SELECT COUNT(*) FROM knowledge_circle c
+		<include refid="visibleCircleWhere"/>
+	</select>
+
+	<!-- 仅在目标本身也属于本次可见结果时返回排名。 -->
+	<select id="getVisibleCirclePosition" resultType="java.lang.Integer">
+		SELECT COUNT(*) FROM knowledge_circle c
+		JOIN knowledge_circle target ON target.id = #{locateId}
+		<include refid="visibleCircleWhere"/>
+		AND (c.name &lt; target.name OR (c.name = target.name AND c.id &lt;= target.id))
+		GROUP BY target.id
+		HAVING MAX(CASE WHEN c.id = #{locateId} THEN 1 ELSE 0 END) = 1
+	</select>
+
 	<select id="checkKnowledgeCircleExistsById" parameterType="java.lang.Long" resultType="int">
 		SELECT COUNT(1) FROM `knowledge_circle` WHERE `id` = #{id}
 	</select>
@@ -25,7 +142,7 @@
 	<select id="searchKnowledgeCircle" parameterType="neatlogic.framework.knowledge.dto.KnowledgeCircleVo" resultType="neatlogic.framework.knowledge.dto.KnowledgeCircleVo">
 		SELECT
 		a.`id`,
-		a.`name`,
+		a.`name`, a.`description`, a.`icon`, a.`cover`,
 		(SELECT COUNT(1) FROM `knowledge_document` WHERE `knowledge_circle_id` = a.`id` and `is_delete` = 0) as `documentCount`
 		FROM `knowledge_circle` a
 		where 1=1
@@ -46,7 +163,7 @@
 	<select id="getKnowledgeCircleById" parameterType="java.lang.Long" resultType="neatlogic.framework.knowledge.dto.KnowledgeCircleVo">
 		select
 		a.`id`,
-		a.`name`,
+		a.`name`, a.`description`, a.`icon`, a.`cover`,
 		(SELECT COUNT(1) FROM `knowledge_document` WHERE `knowledge_circle_id` = a.`id` and `is_delete` = 0) as `documentCount`
 		from
 		`knowledge_circle` a
@@ -89,17 +206,21 @@
 	<update id="updateKnowledgeCircle" parameterType="neatlogic.framework.knowledge.dto.KnowledgeCircleVo">
 		UPDATE `knowledge_circle` SET
 		 `name` = #{name}
+		 <!-- 分类编辑和旧版客户端不传外观字段，保留已保存的设置。 -->
+		 <if test="description != null">, `description` = #{description}</if>
+		 <if test="icon != null">, `icon` = #{icon}</if>
+		 <if test="cover != null">, `cover` = #{cover}</if>
 		 WHERE `id` = #{id}
 	</update>
 
     <insert id="insertKnowledgeCircle" parameterType="neatlogic.framework.knowledge.dto.KnowledgeCircleVo">
 		insert into `knowledge_circle`(
 		`id`,
-		`name`
+		`name`, `description`, `icon`, `cover`
 		)
 		values(
 		#{id},
-		#{name}
+		#{name}, #{description}, #{icon}, #{cover}
 		)
     </insert>
 
