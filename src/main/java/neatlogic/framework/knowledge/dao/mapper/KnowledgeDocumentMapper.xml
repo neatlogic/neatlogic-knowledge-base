@@ -277,6 +277,53 @@
         </if>
     </select>
 
+    <!-- 菜单没有标签和审批人筛选，直接按版本计数，命中第 100 条即可显示 99+。 -->
+    <select id="getMySubmissionMenuCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM (
+            SELECT 1 FROM knowledge_document_version
+            WHERE lcu = #{userUuid} AND status IN ('submitted', 'passed', 'rejected')
+            LIMIT 100
+        ) submissions
+    </select>
+
+    <!-- 审批菜单一次只查一个状态。待审沿用列表的权限条件，历史记录只匹配实际审批人。 -->
+    <select id="getReviewMenuCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM (
+            SELECT 1 FROM knowledge_document_version kdv
+            <choose>
+                <when test="isReviewer == 0">
+                    JOIN knowledge_document kd ON kd.id = kdv.knowledge_document_id
+                    WHERE kdv.status = 'submitted'
+                    <include refid="approveSql"/>
+                </when>
+                <otherwise>
+                    WHERE kdv.status = #{statusList[0]} AND kdv.reviewer = #{reviewer}
+                </otherwise>
+            </choose>
+            LIMIT 100
+        ) reviews
+    </select>
+
+    <!-- 每人每篇文档只有一条收藏，使用 EXISTS 检查阅读权限，避免多种身份重复计数。 -->
+    <select id="getMyCollectionMenuCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM (
+            SELECT 1 FROM knowledge_document_collect a
+            JOIN knowledge_document b ON b.id = a.knowledge_document_id
+            JOIN knowledge_document_version c ON c.id = b.knowledge_document_version_id AND c.knowledge_document_id = b.id
+            WHERE a.user_uuid = #{auth.userUuid} AND b.is_delete = 0 AND c.is_delete = 0 AND c.status = 'passed'
+            <include refid="legacyReadableDocument"/>
+            LIMIT 100
+        ) favorites
+    </select>
+
+    <select id="getMyDraftMenuCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM (
+            SELECT 1 FROM knowledge_document_version
+            WHERE lcu = #{userUuid} AND status = 'draft'
+            LIMIT 100
+        ) drafts
+    </select>
+
     <select id="getMyAllReviewKnowledgeDocumentVersionCount"
             parameterType="neatlogic.framework.knowledge.dto.KnowledgeDocumentVersionVo" resultType="java.lang.Integer">
         SELECT count(1) FROM (
@@ -573,11 +620,11 @@
 
     <sql id="circleSubjectSql">
         and ((kcu.`type` = 'common' and kcu.`uuid` = 'alluser')
-        OR (kcu.type = "user" and kcu.uuid = #{circleUserUuid})
+        OR (kcu.type = 'user' and kcu.uuid = #{circleUserUuid})
         <if test="circleTeamUuidList != null and circleTeamUuidList.size>0">
             or
             (
-            kcu.type = "team" and kcu.uuid in
+            kcu.type = 'team' and kcu.uuid in
             <foreach collection="circleTeamUuidList" item="team" open="(" separator="," close=")">
                 #{team}
             </foreach>
@@ -586,7 +633,7 @@
         <if test="circleRoleUuidList != null and circleRoleUuidList.size>0">
             or
             (
-            kcu.type = "role" and kcu.uuid in
+            kcu.type = 'role' and kcu.uuid in
             <foreach collection="circleRoleUuidList" item="role" open="(" separator="," close=")">
                 #{role}
             </foreach>

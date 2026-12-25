@@ -36,6 +36,18 @@ public interface KnowledgeDocumentMapper {
 
     int getMyAllReviewKnowledgeDocumentVersionCount(KnowledgeDocumentVersionVo knowledgeDocumentVersionVo);
 
+    /** “我提交的”菜单最多统计 100 个版本，列表分页仍使用精确总数。 */
+    int getMySubmissionMenuCount(@Param("userUuid") String userUuid);
+
+    /** 待审批按知识库授权、历史审批按实际审批人分别统计，单个状态最多计 100 条。 */
+    int getReviewMenuCount(KnowledgeDocumentVersionVo query);
+
+    /** 按当前用户的阅读权限统计收藏菜单，最多计 100 篇。 */
+    int getMyCollectionMenuCount(@Param("auth") AuthenticationInfoVo auth);
+
+    /** 按本人版本统计草稿菜单，最多计 100 条。 */
+    int getMyDraftMenuCount(@Param("userUuid") String userUuid);
+
     Integer searchKnowledgeDocumentVersionIdCount(KnowledgeDocumentVersionVo KnowledgeDocumentVersionVo);
 
     Integer searchKnowledgeDocumentIdCount(KnowledgeDocumentVo knowledgeDocumentVo);
